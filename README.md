@@ -5,13 +5,13 @@
 **Forward Deployed Engineer at DeepThought, design lead at Synvexa, still hands-on.**
 CS undergrad (CMR Technical Campus, 2027) from Hyderabad. I like the awkward middle where AI, product and design meet: agents that stay inside the lines, dashboards people actually use, sites that convert.
 
-<img src="assets/stats.png" alt="200+ clients reached, 50+ AI agents guarded, 87% mAP accident AI, ~95% unauthorized actions blocked, 10 sites shipped, 100+ students led" width="100%">
+<img src="assets/stats.png" alt="200+ clients reached, 50+ agents in a prototype security layer, 87% mAP accident AI, ~95% simulated attacks blocked, 10 sites shipped, 100+ students led" width="100%">
 
 ## Selected work
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/card_sentinel.png" alt="Sentinel AI OS: runtime security for 50+ AI agents, ~95% unauthorized actions blocked"></td>
+    <td width="50%"><img src="assets/card_sentinel.png" alt="Sentinel AI OS: runtime security for 50+ AI agents, ~95% simulated attacks blocked"></td>
     <td width="50%"><img src="assets/card_altibbe.png" alt="Altibbe Hedamo: branching assessment platform, 30% faster completion"></td>
   </tr>
   <tr>
