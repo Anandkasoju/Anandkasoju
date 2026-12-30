@@ -12,11 +12,11 @@ CS undergrad (CMR Technical Campus, 2027) from Hyderabad. I like the awkward mid
 <table>
   <tr>
     <td width="50%"><img src="assets/card_sentinel.png" alt="Sentinel AI OS: runtime security for 50+ AI agents, ~95% simulated attacks blocked"></td>
-    <td width="50%"><img src="assets/card_altibbe.png" alt="Altibbe Hedamo: branching assessment platform, 30% faster completion"></td>
+    <td width="50%"><a href="https://github.com/Anandkasoju/EthicalLens"><img src="assets/card_altibbe.png" alt="Altibbe Hedamo: branching assessment platform, 30% faster completion"></a></td>
   </tr>
   <tr>
     <td width="50%"><img src="assets/card_accident.png" alt="Smart City Accident Detection: 87% mAP on real traffic footage"></td>
-    <td width="50%"><img src="assets/card_iot.png" alt="IoT Smart Home Security: under 3 second alerts, peer-reviewed paper"></td>
+    <td width="50%"><a href="https://github.com/Anandkasoju/Design-of-a-smart-home-door-security"><img src="assets/card_iot.png" alt="IoT Smart Home Security: under 3 second alerts, peer-reviewed paper"></a></td>
   </tr>
 </table>
 
@@ -36,10 +36,10 @@ Intel Club event lead (100+ students guided) · Smart India Hackathon host (10+ 
 
 <br>
 
-<img src="assets/footer.png" alt="Have a product that needs to work? Let's talk." width="100%">
+<a href="mailto:anandkasoju20@gmail.com"><img src="assets/footer.png" alt="Have a product that needs to work? Let's talk." width="100%"></a>
 
 <p align="center">
-  <a href="mailto:anandkasoju20@gmail.com">Email</a> &nbsp;·&nbsp;
+  <a href="mailto:anandkasoju20@gmail.com">anandkasoju20@gmail.com</a> &nbsp;·&nbsp;
   <a href="https://www.linkedin.com/in/anand-kasoju">LinkedIn</a> &nbsp;·&nbsp;
   <a href="https://github.com/Anandkasoju?tab=repositories">Repositories</a>
 </p>
