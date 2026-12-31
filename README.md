@@ -9,6 +9,10 @@ CS undergrad (CMR Technical Campus, 2027) from Hyderabad. I like the awkward mid
 
 ## Open source
 
+<!-- Merged pull request: add a row at the top of the table and remove it from "Waiting for review".
+     Opened pull request: add a line under "Waiting for review". Closed without merging: remove the line.
+     Say what the project does, what went wrong, and what works now, in plain words. -->
+
 Bug fixes with tests, merged into projects other people maintain:
 
 | Project | What I fixed | Pull request |
