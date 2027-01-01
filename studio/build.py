@@ -68,7 +68,7 @@ def letters(x, y, word, size, cls, fill, start, adv):
     return out
 
 
-def hero(name, w, h, px, py, ps, nx, ny, fs, mobile=False):
+def hero(name, w, h, px, py, ps, nx, ny, fs, year, mobile=False):
     cyc = 9
     adv = json.loads((HERE / "data/letter-widths.json").read_text())
     css = f"""
@@ -97,6 +97,7 @@ def hero(name, w, h, px, py, ps, nx, ny, fs, mobile=False):
     chip_y = ny + fs + (62 if mobile else 72)
     chip = "SWE intern @ Heartfulness India"
     cw = len(chip) * (7.25 if mobile else 7.85) + 44
+    yw = len(f"{year} contributions this past year") * (6.05 if mobile else 6.5) + 30
     body = f"""<defs><clipPath id="c"><rect width="{w}" height="{h}" rx="20"/></clipPath>
 <radialGradient id="glow"><stop offset="0" stop-color="#2746ff" stop-opacity=".6"/><stop offset="1" stop-color="#2746ff" stop-opacity="0"/></radialGradient>
 <linearGradient id="beam" x2="0" y2="1"><stop stop-color="{LIME}" stop-opacity="0"/><stop offset="1" stop-color="{LIME}" stop-opacity=".5"/></linearGradient>
@@ -111,6 +112,7 @@ def hero(name, w, h, px, py, ps, nx, ny, fs, mobile=False):
 {roles}
 <rect x="{nx}" y="{chip_y}" width="{cw:.0f}" height="32" rx="16" fill="#0f1422" stroke="#33405f"/><circle class="pulse" cx="{nx+17}" cy="{chip_y+16}" r="4.5" fill="{LIME}"/>
 {text(nx+31, chip_y+21, chip, 12 if mobile else 13, "m", INK)}
+<rect x="{nx}" y="{chip_y+42}" width="{yw:.0f}" height="34" rx="17" fill="{LIME}"/>{text(nx+16, chip_y+64, f"{year} contributions this past year", 13 if mobile else 14, "b", "#0b0d05")}
 <rect y="{h-th}" width="{w}" height="{th}" fill="{LIME}"/>{tick}</g>
 <rect x=".75" y=".75" width="{w-1.5}" height="{h-1.5}" rx="19" fill="none" stroke="{LINE}" stroke-width="1.5"/>"""
     svg(name, w, h, body, css, label="Anand Kasoju. Software engineering intern at Heartfulness India. I build AI agents that stay in line, fix bugs in code people rely on, and design what I ship.")
@@ -121,22 +123,40 @@ def short(n):
     return f"{n // 100 / 10:g}K+" if n >= 1000 else str(n)
 
 
+def odometer(x, y, n, size, fill):
+    """Digits that roll up to the number, like a counter."""
+    adv = json.loads((HERE / "data/letter-widths.json").read_text())
+    o, step = "", size * 1.1
+    for i, ch in enumerate(str(n)):
+        w, last = adv[ch] * size, 10 + int(ch)
+        strip = "".join(f'<text x="{w/2:.1f}" y="{k*step:.1f}" class="w" font-size="{size}" fill="{fill}" text-anchor="middle">{k % 10}</text>' for k in range(last + 1))
+        o += f'<svg x="{x:.1f}" y="{y-size*.8:.1f}" width="{w:.1f}" height="{size*.9:.1f}" overflow="hidden"><g transform="translate(0 {size*.8:.1f})"><g class="od" style="--to:{-last*step:.1f}px;animation-duration:{1.6+i*.45:.2f}s">{strip}</g></g></svg>'
+        x += w - size * .02
+    return o, x
+
+
 def pulse(st):
     days = st["days"][-30:]
     top = max(c for _, c in days) or 1
     day = lambda s: f"{int(s[8:])} {datetime.date.fromisoformat(s):%b}"
-    f = [(str(st["merged"]), "fixes merged into", "other people's projects"), (short(st["stars"]), "GitHub stars on the", "projects I fixed"),
-         (str(st["opened"]), "pull requests sent to", "outside projects"), (str(st["year"]), "contributions in", "the past year")]
-    css = ("".join(f".f{i}{{animation:pop .7s {.12*i:.2f}s cubic-bezier(.2,1.5,.4,1) both}}" for i in range(4)) + "@keyframes pop{from{opacity:0;transform:translateY(24px)}}"
+    f = [(str(st["merged"]), "fixes merged into other projects"), (short(st["stars"]), "GitHub stars on those projects"), (str(st["opened"]), "pull requests sent to outside projects")]
+    css = (".od{transform:translateY(var(--to));animation:od 2s cubic-bezier(.15,.8,.2,1) both}@keyframes od{from{transform:none}}"
+           ".hl{transform-box:fill-box;transform-origin:center;animation:hl 4s ease-in-out infinite}@keyframes hl{50%{transform:scale(1.2);opacity:.6}}"
+           + "".join(f".f{i}{{animation:pop .7s {.5+.15*i:.2f}s cubic-bezier(.2,1.5,.4,1) both}}" for i in range(3)) + "@keyframes pop{from{opacity:0;transform:translateX(30px)}}"
            ".bar{transform-box:fill-box;transform-origin:bottom;animation:grow 7s cubic-bezier(.2,1.3,.4,1) infinite both}@keyframes grow{0%{transform:scaleY(0)}12%,92%{transform:none}100%{transform:scaleY(0)}}"
            ".sweep{animation:sweep 3.5s linear infinite}@keyframes sweep{from{transform:translateX(-120px)}to{transform:translateX(900px)}}.pk{animation:pk 1.6s ease-in-out infinite}@keyframes pk{50%{transform:translateY(-5px)}}")
-    for name, w, h, cols in (("pulse", 860, 372, 4), ("pulse-phone", 400, 470, 2)):
-        cw, b = w / cols, panel(w, h)
-        for i, (big, a, c) in enumerate(f):
-            x, y = (i % cols) * cw + 24, (i // cols) * 118 + 60
-            if i % cols: b += f'<path d="M{x-24} {y-32}v84" stroke="{LINE}" stroke-width="1.5"/>'
-            fa = 15 if cols == 4 else 14
-            b += f'<g class="f{i}">{text(x, y, big, 42, "w", LIME if i < 2 else INK, "letter-spacing=\"-1\"")}{text(x, y+26, a, fa, "t", DIM)}{text(x, y+45, c, fa, "t", DIM)}</g>'
+    for name, w, h, phone in (("pulse", 860, 456, False), ("pulse-phone", 400, 600, True)):
+        size = 150 if not phone else 126
+        if len(str(st["year"])) > 3: size = size * .74
+        num, _ = odometer(28 if not phone else 20, 156 if not phone else 138, st["year"], size, LIME)
+        b = f'<defs><clipPath id="tc"><rect x="1" y="1" width="{w-2}" height="{h-2}" rx="17"/></clipPath><radialGradient id="lg"><stop stop-color="{LIME}" stop-opacity=".3"/><stop offset="1" stop-color="{LIME}" stop-opacity="0"/></radialGradient></defs>'
+        b = b + f'<rect width="{w}" height="{h}" rx="18" fill="{BG}"/><g clip-path="url(#tc)"><ellipse class="hl" cx="200" cy="110" rx="300" ry="170" fill="url(#lg)"/></g>' + panel(w, h, 18, "none") + num
+        b += text(34 if not phone else 24, 200 if not phone else 176, "contributions in the past year", 24 if not phone else 21, "b", INK)
+        for i, (big, a) in enumerate(f):
+            x, y = (530, 70 + i * 62) if not phone else (24, 238 + i * 50)
+            b += f'<g class="f{i}">{text(x, y, big, 30, "w", INK, "letter-spacing=\"-1\"")}'
+            if phone: b += text(x + 116, y - 4, a, 14, "t", "#b4bcd0") + "</g>"
+            else: b += "".join(text(x + 118, y - 13 + 19 * n, l, 15, "t", "#b4bcd0") for n, l in enumerate(wrap(a, 22))) + "</g>"
         base, H, x0 = h - 46, 132, 24
         y0 = base - H - 42
         b += f'<path d="M0 {y0-16}H{w}" stroke="{LINE}" stroke-width="1.5"/>' + text(x0, y0 + 10, "LAST 30 DAYS", 12, "m", DIM, 'letter-spacing="1"') + text(w - 24, y0 + 10, f"{sum(c for _, c in days)} contributions", 13, "m", LIME, 'text-anchor="end"')
@@ -151,7 +171,7 @@ def pulse(st):
         b += f'<defs><clipPath id="bc"><rect x="1" y="{y0-15}" width="{w-2}" height="{h-y0}" rx="17"/></clipPath><linearGradient id="sg"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>{bars}<g clip-path="url(#bc)"><rect class="sweep" y="{y0-15}" width="120" height="{h-y0+14}" fill="url(#sg)"/></g>'
         b += f'<g class="pk">{text(f"{px:.0f}", base - H + 15, str(top), 15, "w", LIME, "text-anchor=\"middle\"")}</g>'
         b += text(x0, h - 20, day(days[0][0]), 12, "m", DIM) + text(w - 24, h - 20, day(days[-1][0]), 12, "m", DIM, 'text-anchor="end"')
-        svg(name, w, h, b, css, label="; ".join(" ".join(x) for x in f) + f'; {sum(c for _, c in days)} contributions in the last 30 days')
+        svg(name, w, h, b, css, label=f'{st["year"]} contributions in the past year; ' + "; ".join(" ".join(x) for x in f) + f'; {sum(c for _, c in days)} contributions in the last 30 days')
 
 
 # ---------------------------------------------------------------- big cards: a scene beside the words
@@ -321,9 +341,10 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.svg"): old.unlink()
     fixes = json.loads((HERE / "fixes.json").read_text())
-    hero("hero", 860, 480, 430, 18, 430, 40, 168, 78)
-    hero("hero-phone", 400, 590, 30, 50, 340, 24, 376, 62, True)
-    pulse(json.loads((HERE / "data/stats.json").read_text()))
+    st = json.loads((HERE / "data/stats.json").read_text())
+    hero("hero", 860, 480, 430, 18, 430, 40, 158, 78, st["year"])
+    hero("hero-phone", 400, 630, 30, 50, 340, 24, 376, 62, st["year"], True)
+    pulse(st)
     big_cards()
     for i, f in enumerate(fixes[1:]): small_fix(f, i)
     small_cards()

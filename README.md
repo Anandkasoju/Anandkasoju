@@ -1,6 +1,6 @@
 <a href="https://portfolio-deploy-omega-seven.vercel.app/"><picture><source media="(max-width: 767px)" srcset="assets/profile/hero-phone.svg"><img src="assets/profile/hero.svg" width="100%" alt="Anand Kasoju, software engineering intern at Heartfulness India, Hyderabad. I build AI agents that stay in line, fix bugs in code people rely on, and design what I ship."></picture></a>
 
-<picture><source media="(max-width: 767px)" srcset="assets/profile/pulse-phone.svg"><img src="assets/profile/pulse.svg" width="100%" alt="My open source numbers: fixes merged into other people's projects, stars on those projects, pull requests sent, and contributions over the past year and the last 30 days."></picture>
+<picture><source media="(max-width: 767px)" srcset="assets/profile/pulse-phone.svg"><img src="assets/profile/pulse.svg" width="100%" alt="My contributions over the past year and the last 30 days, fixes merged into other people's projects, stars on those projects, and pull requests sent."></picture>
 
 ## Merged into other people's code
 
