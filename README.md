@@ -22,6 +22,7 @@
 <details>
 <summary><b>Waiting for review</b></summary>
 
+- [Quod Libet #5050](https://github.com/quodlibet/quodlibet/pull/5050): a music player. Opening it without your music drive plugged in wiped those songs from the play queue for good.
 - [ics_calendar #300](https://github.com/franc6/ics_calendar/pull/300): shows online calendars in Home Assistant. A holiday longer than a day could hide every appointment during it.
 - [Watson #565](https://github.com/jmaupetit/Watson/pull/565): tracks your time from the terminal. A full disk during a save could wipe the whole history, backup included.
 - [obsidian-web-mcp #130](https://github.com/jimprosser/obsidian-web-mcp/pull/130): lets AI apps edit your Obsidian notes. Changing one property could damage the others, such as turning the time 12:30 into 750.
