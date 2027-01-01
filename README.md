@@ -1,28 +1,24 @@
-<img src="assets/banner.png" alt="Anand Kasoju: I build AI systems, ship products and design them" width="100%">
+<a href="https://portfolio-deploy-omega-seven.vercel.app/"><picture><source media="(max-width: 767px)" srcset="assets/profile/hero-phone.svg"><img src="assets/profile/hero.svg" width="100%" alt="Anand Kasoju, software engineering intern at Heartfulness India, Hyderabad. I build AI agents that stay in line, fix bugs in code people rely on, and design what I ship."></picture></a>
 
-<br>
+<picture><source media="(max-width: 767px)" srcset="assets/profile/facts-phone.svg"><img src="assets/profile/facts.svg" width="100%" alt="4 fixes merged into other people's projects. Attacks that got through fell from 12 to 0, of 40, with TamperProof. FaultLine's hit rate is 2.2 times random picks. 211 tests passing on the app I work on."></picture>
 
-**Software Engineering Intern at Heartfulness India. Previously at DeepThought and Synvexa.**
-CS undergrad (CMR Technical Campus, 2027) from Hyderabad. I like the awkward middle where AI, product and design meet: agents that stay inside the lines, dashboards people actually use, sites that convert.
+## Merged into other people's code
 
-<img src="assets/stats.png" alt="200+ clients reached, 50+ agents in a prototype security layer, 87% mAP accident AI, ~95% simulated attacks blocked, 10 sites shipped, 100+ students led" width="100%">
-
-## Open source
-
-<!-- Merged pull request: add a row at the top of the table and remove it from "Waiting for review".
+<!-- To add a merged fix: add it at the top of studio/fixes.json, run `python3 studio/build.py`, copy one of the blocks below, and
+     update the number in the alt text above. Then remove its line from "Waiting for review".
      Opened pull request: add a line under "Waiting for review". Closed without merging: remove the line.
      Say what the project does, what went wrong, and what works now, in plain words. -->
 
-Bug fixes with tests, merged into projects other people maintain:
+<a href="https://github.com/KnugiHK/WhatsApp-Chat-Exporter/pull/323"><picture><source media="(max-width: 767px)" srcset="assets/profile/fix-WhatsApp-Chat-Exporter-323-phone.svg"><img src="assets/profile/fix-WhatsApp-Chat-Exporter-323.svg" width="100%" alt="Merged: WhatsApp-Chat-Exporter #323. Every message shows its real sender. Exported group chats put words in the wrong person&#x27;s mouth."></picture></a>
 
-| Project | What I fixed | Pull request |
-| --- | --- | --- |
-| [WhatsApp-Chat-Exporter](https://github.com/KnugiHK/WhatsApp-Chat-Exporter)<br>1.3k+ stars | Saves WhatsApp chats as readable files. Group chats showed messages under the wrong person. Now each one shows its real sender. | [#323](https://github.com/KnugiHK/WhatsApp-Chat-Exporter/pull/323) merged |
-| [md2conf](https://github.com/hunyadi/md2conf) | Publishes a team's docs to a Confluence wiki. Clickable images could vanish and link text could be cut off, with no warning. Now both come through whole. | [#313](https://github.com/hunyadi/md2conf/pull/313) merged |
-| [vininfo](https://github.com/idlesign/vininfo) | Reads a car's details from its ID number (VIN). Many Nissans, such as the Altima and Sentra, came back with no details. Now they show up. | [#40](https://github.com/idlesign/vininfo/pull/40) merged |
-| [markdown_to_mrkdwn](https://github.com/fla9ua/markdown_to_mrkdwn) | Converts formatted text for Slack. It garbled code inside messages, so `__init__.py` became `*init*.py`. Now code stays exactly as written. | [#46](https://github.com/fla9ua/markdown_to_mrkdwn/pull/46) merged |
+<a href="https://github.com/hunyadi/md2conf/pull/313"><picture><source media="(max-width: 767px)" srcset="assets/profile/fix-md2conf-313-phone.svg"><img src="assets/profile/fix-md2conf-313.svg" width="100%" alt="Merged: md2conf #313. Linked pictures stop vanishing. Docs sent to Confluence lost images and cut link text, with no warning."></picture></a>
 
-**Waiting for review:**
+<a href="https://github.com/idlesign/vininfo/pull/40"><picture><source media="(max-width: 767px)" srcset="assets/profile/fix-vininfo-40-phone.svg"><img src="assets/profile/fix-vininfo-40.svg" width="100%" alt="Merged: vininfo #40. Nissans get their details back. The car ID decoder returned nothing for cars like the Altima and Sentra."></picture></a>
+
+<a href="https://github.com/fla9ua/markdown_to_mrkdwn/pull/46"><picture><source media="(max-width: 767px)" srcset="assets/profile/fix-markdown_to_mrkdwn-46-phone.svg"><img src="assets/profile/fix-markdown_to_mrkdwn-46.svg" width="100%" alt="Merged: markdown_to_mrkdwn #46. Code reaches Slack as written. The converter rewrote text inside code when preparing Slack messages."></picture></a>
+
+<details>
+<summary><b>Waiting for review</b></summary>
 
 - [ics_calendar #300](https://github.com/franc6/ics_calendar/pull/300): shows online calendars in Home Assistant. A holiday longer than a day could hide every appointment during it.
 - [Watson #565](https://github.com/jmaupetit/Watson/pull/565): tracks your time from the terminal. A full disk during a save could wipe the whole history, backup included.
@@ -30,28 +26,26 @@ Bug fixes with tests, merged into projects other people maintain:
 - [convoviz #93](https://github.com/mohamed-chs/convoviz/pull/93): saves ChatGPT and Claude chats as notes. Some math formulas showed up as raw code.
 - [courlan #170](https://github.com/adbar/courlan/pull/170): filters links for web crawlers. Asking for Finnish pages also returned Filipino ones.
 
-## Selected work
+</details>
 
-<table>
-  <tr>
-    <td width="50%"><a href="https://github.com/Anandkasoju/Tamperproof"><img src="assets/card_tamperproof.png" alt="TamperProof: security testing for AI agents. A permission gateway cut successful attacks from 12 of 40 to 0 of 40"></a></td>
-    <td width="50%"><a href="https://github.com/Anandkasoju/faultline"><img src="assets/card_faultline.png" alt="FaultLine: early warning for vehicle defects. 12.6% of alerts were followed by a recall within a year, against 5.8% for random picks"></a></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="assets/card_sentinel.png" alt="Sentinel AI OS: runtime security for 50+ AI agents, ~95% simulated attacks blocked"></td>
-    <td width="50%"><a href="https://github.com/Anandkasoju/EthicalLens"><img src="assets/card_altibbe.png" alt="Altibbe Hedamo: branching assessment platform, 30% faster completion"></a></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="assets/card_accident.png" alt="Smart City Accident Detection: 87% mAP on real traffic footage"></td>
-    <td width="50%"><a href="https://github.com/Anandkasoju/Design-of-a-smart-home-door-security"><img src="assets/card_iot.png" alt="IoT Smart Home Security: under 3 second alerts, peer-reviewed paper"></a></td>
-  </tr>
-</table>
+## Things I built
 
-Try the [FaultLine live dashboard](https://anandkasoju.github.io/faultline/docs/dashboard/), or read the [smart home security paper](https://doi.org/10.48175/IJARSCT-32166) (IJARSCT, March 2026, co-author).
+<p align="center">
+<a href="https://github.com/Anandkasoju/Tamperproof"><img src="assets/profile/tamperproof.svg" width="412" alt="TamperProof: attacks an AI agent in a sandbox, then blocks what got through. Successful attacks fell from 12 of 40 to 0 of 40."></a>
+<a href="https://github.com/Anandkasoju/faultline"><img src="assets/profile/faultline.svg" width="412" alt="FaultLine: spots car defects early from drivers' reports. 12.6% of its alerts were followed by a recall within a year, against 5.8% for random picks."></a>
+<img src="assets/profile/accident.svg" width="412" alt="Smart city accident detection: finds crashes in real traffic footage, 87% mAP.">
+<a href="https://github.com/Anandkasoju/Design-of-a-smart-home-door-security"><img src="assets/profile/doorbell.svg" width="412" alt="Smart home door access: an ESP32 camera spots a face at the door and alerts your phone in under 3 seconds."></a>
+</p>
 
-## The toolbox
+Try the [FaultLine live dashboard](https://anandkasoju.github.io/faultline/docs/dashboard/), or read the [smart door paper](https://doi.org/10.48175/IJARSCT-32166) (IJARSCT, March 2026, co-author).
 
-<img src="assets/stack.png" alt="Python, TypeScript, React, FastAPI, LangGraph, PyTorch, PostgreSQL, Docker, AWS, UI/UX, Branding and more" width="100%">
+<details>
+<summary><b>More projects</b></summary>
+
+- **[Altibbe Hedamo](https://github.com/Anandkasoju/EthicalLens)**: a branching assessment platform with 15+ validated REST endpoints. React, TypeScript, Express and PostgreSQL.
+- **Sentinel AI OS (prototype)**: a runtime security layer designed to oversee 50+ AI agents. FastAPI, LangGraph, PostgreSQL and React.
+
+</details>
 
 ## Where I've been working
 
@@ -60,18 +54,19 @@ Try the [FaultLine live dashboard](https://anandkasoju.github.io/faultline/docs/
 - **Design Lead** at Synvexa (until Sep 2026): sites, landing pages, UI/UX, branding and SEO for startups. 10 projects shipped, including Nexora Academy.
 - **AI/ML & Data Science Intern** at Seraphix (Sep to Dec 2025): ML pipelines in Python, TensorFlow and PyTorch. 30% faster deployment, 25% higher model accuracy.
 
-## Play
+<details>
+<summary><b>Also</b></summary>
 
 Intel Club event lead (100+ students guided) · Smart India Hackathon host (10+ teams mentored) · Amex CodeStreet participant · peer-reviewed IoT smart home paper · 100+ LeetCode problems.
 
+</details>
+
 <br>
 
-<img src="assets/footer_top.png" alt="Have a product that needs to work? Let's talk." width="100%" align="top"><br>
-<img src="assets/footer_left.png" alt="" width="25%" align="top"><a href="mailto:anandkasoju20@gmail.com"><img src="assets/footer_email.png" alt="Email anandkasoju20@gmail.com" width="27%" align="top"></a><a href="https://www.linkedin.com/in/anandkasoju/"><img src="assets/footer_linkedin.png" alt="LinkedIn" width="11.7%" align="top"></a><a href="https://github.com/Anandkasoju?tab=repositories"><img src="assets/footer_github.png" alt="GitHub" width="10.9%" align="top"></a><img src="assets/footer_right.png" alt="" width="25.3%" align="top">
+<picture><source media="(max-width: 767px)" srcset="assets/profile/footer-phone.svg"><img src="assets/profile/footer.svg" width="100%" alt="Let's build something real."></picture>
 
 <p align="center">
-  <a href="mailto:anandkasoju20@gmail.com">anandkasoju20@gmail.com</a> &nbsp;·&nbsp;
-  <a href="https://www.linkedin.com/in/anandkasoju/">LinkedIn</a> &nbsp;·&nbsp;
-  <a href="https://portfolio-deploy-omega-seven.vercel.app/">Portfolio</a> &nbsp;·&nbsp;
-  <a href="https://github.com/Anandkasoju?tab=repositories">Repositories</a>
+<a href="mailto:anandkasoju20@gmail.com"><img src="assets/profile/btn-email.svg" width="272" alt="Email anandkasoju20@gmail.com"></a>
+<a href="https://www.linkedin.com/in/anandkasoju/"><img src="assets/profile/btn-linkedin.svg" width="272" alt="LinkedIn"></a>
+<a href="https://portfolio-deploy-omega-seven.vercel.app/"><img src="assets/profile/btn-portfolio.svg" width="272" alt="Portfolio"></a>
 </p>

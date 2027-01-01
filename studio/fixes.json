@@ -1,0 +1,34 @@
+[
+  {
+    "repo": "KnugiHK/WhatsApp-Chat-Exporter",
+    "pr": 323,
+    "title": "Every message shows its real sender",
+    "why": "Exported group chats put words in the wrong person's mouth.",
+    "before": "Alice: I can",
+    "after": "Bob: I can"
+  },
+  {
+    "repo": "hunyadi/md2conf",
+    "pr": 313,
+    "title": "Linked pictures stop vanishing",
+    "why": "Docs sent to Confluence lost images and cut link text, with no warning.",
+    "before": "See",
+    "after": "See this page"
+  },
+  {
+    "repo": "idlesign/vininfo",
+    "pr": 40,
+    "title": "Nissans get their details back",
+    "why": "The car ID decoder returned nothing for cars like the Altima and Sentra.",
+    "before": "details: None",
+    "after": "details: found"
+  },
+  {
+    "repo": "fla9ua/markdown_to_mrkdwn",
+    "pr": 46,
+    "title": "Code reaches Slack as written",
+    "why": "The converter rewrote text inside code when preparing Slack messages.",
+    "before": "*init*.py",
+    "after": "__init__.py"
+  }
+]
