@@ -4,7 +4,7 @@
     "pr": 323,
     "title": "Every message shows its real sender",
     "why": "Exported group chats put words in the wrong person's mouth.",
-    "before": "Alice: I can",
+    "before": "You: I can",
     "after": "Bob: I can"
   },
   {

@@ -1,0 +1,23 @@
+name: Refresh profile numbers
+on:
+  schedule:
+    - cron: "30 1 * * *" # 7:00 AM in Hyderabad
+  workflow_dispatch:
+  push:
+    paths: ["studio/**", ".github/workflows/refresh-profile.yml"]
+permissions:
+  contents: write
+concurrency: refresh-profile-${{ github.ref }}
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 studio/stats.py && python3 studio/build.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: |
+          git add -A assets studio README.md
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh profile numbers"
+          git push

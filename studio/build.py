@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Draws every picture in the profile README. Needs only Python 3.
+"""Draws every picture in the profile README and fills in its list of fixes.
 
     python3 studio/build.py
 
-To add a merged fix: add an entry at the top of studio/fixes.json, run this,
-then add its <a> block to README.md (copy the one above it).
+Needs only Python 3. To add a merged fix: add an entry to studio/fixes.json
+(the first entry gets the big card), run this, and commit the result.
+studio/stats.py refreshes the numbers first; a daily GitHub job runs both.
 """
-import base64, json, pathlib
+import base64, datetime, json, pathlib, re
 from html import escape as E
 
 HERE = pathlib.Path(__file__).parent
-OUT = HERE.parent / "assets" / "profile"
+ROOT = HERE.parent
+OUT = ROOT / "assets" / "profile"
 b64 = lambda p: base64.b64encode((HERE / p).read_bytes()).decode()
 
 BG, PANEL, LINE, INK, DIM = "#07080d", "#0d1018", "#222838", "#f2f4fb", "#98a1b8"
@@ -56,67 +58,103 @@ def portrait(x, y, size):
 <image class="photo" x="{x}" y="{y}" width="{size}" height="{size}" href="data:image/webp;base64,{b64("data/portrait.webp")}"/><g class="scan"><rect x="{x}" y="{y}" width="{size}" height="70" fill="url(#beam)"/><rect x="{x}" y="{y+69}" width="{size}" height="1.5" fill="{LIME}"/></g></g>'''
 
 
+
+def letters(x, y, word, size, cls, fill, start, adv):
+    """One <text> per letter, so each can move on its own."""
+    out = ""
+    for i, ch in enumerate(word):
+        out += f'<g class="L {cls}" style="animation-delay:{start + i*.09:.2f}s,{start + 2.4 + i*.11:.2f}s">{text(round(x, 1), y, ch, size, "w", fill)}</g>'
+        x += adv[ch] * size - 2
+    return out
+
+
 def hero(name, w, h, px, py, ps, nx, ny, fs, mobile=False):
-    cyc = 12
-    css = f'''
-.d{{animation:in 1.4s both}}{"".join(f".d{q}{{animation-delay:{.15*q:.2f}s}}" for q in range(7))}
-@keyframes in{{from{{opacity:0}}}}
-.photo{{opacity:0;animation:photo {cyc}s 2s infinite}}@keyframes photo{{0%,30%{{opacity:0}}42%,80%{{opacity:1}}92%,100%{{opacity:0}}}}
-.scan{{opacity:0;animation:scan {cyc}s 2s infinite linear}}@keyframes scan{{0%,24%{{opacity:0;transform:translateY(-70px)}}27%{{opacity:.9}}42%{{opacity:.9}}45%,100%{{opacity:0;transform:translateY({ps-60}px)}}}}
-.fillin{{animation:wipe 1.6s .5s cubic-bezier(.7,0,.2,1) both}}@keyframes wipe{{from{{clip-path:inset(0 100% 0 0)}}to{{clip-path:inset(0 0 0 0)}}}}
-.role{{opacity:0;animation:role {cyc}s infinite}}.r0{{opacity:1}}@keyframes role{{0%{{opacity:1;clip-path:inset(0 100% 0 0)}}10%,30%{{opacity:1;clip-path:inset(0 0 0 0)}}33.3%,100%{{opacity:0;clip-path:inset(0 0 0 0)}}}}
+    cyc = 9
+    adv = json.loads((HERE / "data/letter-widths.json").read_text())
+    css = f"""
+.d{{animation:in .9s both,tw 3s infinite}}{"".join(f".d{q}{{animation-delay:{.12*q:.2f}s,{.37*q:.2f}s}}" for q in range(7))}
+@keyframes in{{from{{opacity:0}}}}@keyframes tw{{50%{{opacity:.55}}}}
+.dots{{animation:dots {cyc}s 1.2s infinite}}@keyframes dots{{0%,26%{{opacity:1}}36%,84%{{opacity:.0}}94%,100%{{opacity:1}}}}
+.photo{{opacity:0;animation:photo {cyc}s 1.2s infinite}}@keyframes photo{{0%,20%{{opacity:0}}26%,86%{{opacity:1}}93%,100%{{opacity:0}}}}
+{"".join(f".s{i}{{animation:sl{i%2} {cyc}s {1.2+i*.05:.2f}s infinite}}" for i in range(6))}
+@keyframes sl0{{0%,20%{{transform:translateX(-60px)}}27%{{transform:translateX(14px)}}31%,55%{{transform:none}}56%{{transform:translateX(16px)}}57.5%{{transform:translateX(-9px)}}59%,86%{{transform:none}}93%,100%{{transform:translateX(50px)}}}}
+@keyframes sl1{{0%,20%{{transform:translateX(60px)}}27%{{transform:translateX(-14px)}}31%,55%{{transform:none}}56%{{transform:translateX(-18px)}}57.5%{{transform:translateX(8px)}}59%,86%{{transform:none}}93%,100%{{transform:translateX(-50px)}}}}
+.scan{{opacity:0;animation:scan {cyc}s 1.2s infinite linear}}@keyframes scan{{0%,10%{{opacity:0;transform:translateY(-70px)}}12%{{opacity:1}}30%{{opacity:1}}33%,100%{{opacity:0;transform:translateY({ps-60}px)}}}}
+.L{{animation:drop .7s cubic-bezier(.2,1.5,.4,1) both,hop 6s infinite}}@keyframes drop{{from{{opacity:0;transform:translateY(-60px)}}}}@keyframes hop{{0%,8%,100%{{transform:none}}4%{{transform:translateY(-12px)}}}}
+.role{{opacity:0;animation:role {cyc}s infinite}}.r0{{opacity:1}}@keyframes role{{0%{{opacity:1;clip-path:inset(0 100% 0 0)}}12%,30%{{opacity:1;clip-path:inset(0 0 0 0)}}33.3%,100%{{opacity:0;clip-path:inset(0 0 0 0)}}}}
 .r1{{animation-delay:{cyc/3}s}}.r2{{animation-delay:{cyc*2/3}s}}
-.pulse{{animation:pulse 2s infinite}}@keyframes pulse{{50%{{opacity:.25}}}}
-.tick{{animation:tick 26s linear infinite}}@keyframes tick{{to{{transform:translateX(-50%)}}}}.tick{{transform-box:fill-box}}'''
+.pulse{{animation:pulse 1.4s infinite}}@keyframes pulse{{50%{{opacity:.2}}}}
+.tick{{animation:tick 18s linear infinite;transform-box:fill-box}}@keyframes tick{{to{{transform:translateX(-50%)}}}}
+.glow{{transform-box:fill-box;transform-origin:center;animation:glow 4s ease-in-out infinite}}@keyframes glow{{50%{{transform:scale(1.16);opacity:.75}}}}
+.up{{animation:rise linear infinite}}@keyframes rise{{0%{{opacity:0;transform:none}}15%{{opacity:1}}100%{{opacity:0;transform:translateY(-{h*.55:.0f}px)}}}}"""
     grid = "".join(f"M{x} 0V{h}" for x in range(0, w, 43)) + "".join(f"M0 {y}H{w}" for y in range(0, h, 43))
+    motes = "".join(f'<circle class="up" cx="{px + (i*67) % ps}" cy="{h - 60 - (i*37) % 90}" r="{1.4 + i % 3 * .8}" fill="{LIME if i % 3 else "#8fa3ff"}" style="animation-duration:{3.5 + i % 5 * .8}s;animation-delay:-{i*.53:.2f}s"/>' for i in range(22))
     th = 38
-    line = "   ✦   ".replace("✦", "●").join(STACK) + "   ●   "
+    line = "   ●   ".join(STACK) + "   ●   "
     tick = f'<g class="tick">{text(0, h-13, line*2, 15, "b", "#0b0d05", "letter-spacing=\"1\"")}</g>'
-    pad = 26 if mobile else 40
-    roles = "".join(text(nx, ny + fs * 1.0 + 44, r, 15 if mobile else 18, f"m role r{i}", INK) for i, r in enumerate(ROLES))
+    pad = 24 if mobile else 40
+    roles = "".join(text(nx, ny + fs + 44, r, 15 if mobile else 18, f"m role r{i}", INK) for i, r in enumerate(ROLES))
     chip_y = ny + fs + (62 if mobile else 72)
     chip = "SWE intern @ Heartfulness India"
     cw = len(chip) * (7.25 if mobile else 7.85) + 44
-    body = f'''<defs><clipPath id="c"><rect width="{w}" height="{h}" rx="20"/></clipPath>
-<radialGradient id="glow"><stop offset="0" stop-color="#2746ff" stop-opacity=".55"/><stop offset="1" stop-color="#2746ff" stop-opacity="0"/></radialGradient>
-<linearGradient id="beam" x2="0" y2="1"><stop stop-color="{LIME}" stop-opacity="0"/><stop offset="1" stop-color="{LIME}" stop-opacity=".35"/></linearGradient>
+    body = f"""<defs><clipPath id="c"><rect width="{w}" height="{h}" rx="20"/></clipPath>
+<radialGradient id="glow"><stop offset="0" stop-color="#2746ff" stop-opacity=".6"/><stop offset="1" stop-color="#2746ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="beam" x2="0" y2="1"><stop stop-color="{LIME}" stop-opacity="0"/><stop offset="1" stop-color="{LIME}" stop-opacity=".5"/></linearGradient>
 <linearGradient id="fg" x2="0" y2="1"><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <linearGradient id="sd"><stop stop-color="#000"/><stop offset=".12" stop-color="#000" stop-opacity="0"/><stop offset=".88" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000"/></linearGradient>
 <mask id="fade"><rect x="{px}" y="{py}" width="{ps}" height="{ps}" fill="url(#fg)"/><rect x="{px-1}" y="{py}" width="{ps+2}" height="{ps}" fill="url(#sd)"/></mask></defs>
 <g clip-path="url(#c)"><rect width="{w}" height="{h}" fill="{BG}"/><path d="{grid}" stroke="#fff" stroke-opacity=".035"/>
-<ellipse cx="{px+ps/2}" cy="{py+ps*.5}" rx="{ps*.72}" ry="{ps*.66}" fill="url(#glow)"/>{portrait(px, py, ps)}
+<ellipse class="glow" cx="{px+ps/2}" cy="{py+ps*.5}" rx="{ps*.66}" ry="{ps*.6}" fill="url(#glow)"/>{motes}{portrait(px, py, ps)}
 {text(pad, 38, "ANANDKASOJU / README.md", 11 if mobile else 12, "m", DIM, 'letter-spacing="1"')}
 {text(w-pad, 38, "HYDERABAD, IN", 11 if mobile else 12, "m", DIM, 'letter-spacing="1" text-anchor="end"')}
-{text(nx, ny, "ANAND", fs, "w", INK, 'letter-spacing="-2"')}
-<text x="{nx}" y="{ny+fs*.95}" class="w" font-size="{fs}" letter-spacing="-2" fill="none" stroke="{LIME}" stroke-width="1.6">KASOJU</text>
-<g class="fillin">{text(nx, ny+fs*.95, "KASOJU", fs, "w", LIME, 'letter-spacing="-2"')}</g>
+{letters(nx, ny, "ANAND", fs, "", INK, 0, adv)}{letters(nx, ny+fs*.95, "KASOJU", fs, "", LIME, .35, adv)}
 {roles}
 <rect x="{nx}" y="{chip_y}" width="{cw:.0f}" height="32" rx="16" fill="#0f1422" stroke="#33405f"/><circle class="pulse" cx="{nx+17}" cy="{chip_y+16}" r="4.5" fill="{LIME}"/>
 {text(nx+31, chip_y+21, chip, 12 if mobile else 13, "m", INK)}
 <rect y="{h-th}" width="{w}" height="{th}" fill="{LIME}"/>{tick}</g>
-<rect x=".75" y=".75" width="{w-1.5}" height="{h-1.5}" rx="19" fill="none" stroke="{LINE}" stroke-width="1.5"/>'''
+<rect x=".75" y=".75" width="{w-1.5}" height="{h-1.5}" rx="19" fill="none" stroke="{LINE}" stroke-width="1.5"/>"""
     svg(name, w, h, body, css, label="Anand Kasoju. Software engineering intern at Heartfulness India. I build AI agents that stay in line, fix bugs in code people rely on, and design what I ship.")
 
 
-# ---------------------------------------------------------------- numbers
-FACTS = [("4", "fixes merged into", "other people's projects"), ("12 → 0", "attacks that got through,", "of 40, with TamperProof"),
-         ("2.2x", "FaultLine's hit rate", "against random picks"), ("211", "tests passing on the app", "I work on as an intern")]
+# ---------------------------------------------------------------- contribution numbers
+def short(n):
+    return f"{n // 100 / 10:g}K+" if n >= 1000 else str(n)
 
 
-def facts(n_fixes):
-    f = [(str(n_fixes),) + FACTS[0][1:]] + FACTS[1:]
-    css = "".join(f".f{i}{{animation:up .8s {.15*i:.2f}s both}}" for i in range(4)) + "@keyframes up{from{opacity:0;transform:translateY(14px)}}"
-    for name, w, h, cols in (("facts", 860, 138, 4), ("facts-phone", 400, 260, 2)):
-        cw, body = w / cols, panel(w, h)
-        for i, (big, a, b) in enumerate(f):
-            x, y = (i % cols) * cw + 24, (i // cols) * 126 + 58
-            if i % cols: body += f'<path d="M{x-24} {y-32}v88" stroke="{LINE}" stroke-width="1.5"/>'
+def pulse(st):
+    days = st["days"][-30:]
+    top = max(c for _, c in days) or 1
+    day = lambda s: f"{int(s[8:])} {datetime.date.fromisoformat(s):%b}"
+    f = [(str(st["merged"]), "fixes merged into", "other people's projects"), (short(st["stars"]), "GitHub stars on the", "projects I fixed"),
+         (str(st["opened"]), "pull requests sent to", "outside projects"), (str(st["year"]), "contributions in", "the past year")]
+    css = ("".join(f".f{i}{{animation:pop .7s {.12*i:.2f}s cubic-bezier(.2,1.5,.4,1) both}}" for i in range(4)) + "@keyframes pop{from{opacity:0;transform:translateY(24px)}}"
+           ".bar{transform-box:fill-box;transform-origin:bottom;animation:grow 7s cubic-bezier(.2,1.3,.4,1) infinite both}@keyframes grow{0%{transform:scaleY(0)}12%,92%{transform:none}100%{transform:scaleY(0)}}"
+           ".sweep{animation:sweep 3.5s linear infinite}@keyframes sweep{from{transform:translateX(-120px)}to{transform:translateX(900px)}}.pk{animation:pk 1.6s ease-in-out infinite}@keyframes pk{50%{transform:translateY(-5px)}}")
+    for name, w, h, cols in (("pulse", 860, 372, 4), ("pulse-phone", 400, 470, 2)):
+        cw, b = w / cols, panel(w, h)
+        for i, (big, a, c) in enumerate(f):
+            x, y = (i % cols) * cw + 24, (i // cols) * 118 + 60
+            if i % cols: b += f'<path d="M{x-24} {y-32}v84" stroke="{LINE}" stroke-width="1.5"/>'
             fa = 15 if cols == 4 else 14
-            body += f'<g class="f{i}">{text(x, y, big, 36, "w", LIME if i == 0 else INK, "letter-spacing=\"-1\"")}{text(x, y+27, a, fa, "t", DIM)}{text(x, y+46, b, fa, "t", DIM)}</g>'
-        svg(name, w, h, body, css, "WT", "; ".join(" ".join(x) for x in f))
+            b += f'<g class="f{i}">{text(x, y, big, 42, "w", LIME if i < 2 else INK, "letter-spacing=\"-1\"")}{text(x, y+26, a, fa, "t", DIM)}{text(x, y+45, c, fa, "t", DIM)}</g>'
+        base, H, x0 = h - 46, 132, 24
+        y0 = base - H - 42
+        b += f'<path d="M0 {y0-16}H{w}" stroke="{LINE}" stroke-width="1.5"/>' + text(x0, y0 + 10, "LAST 30 DAYS", 12, "m", DIM, 'letter-spacing="1"') + text(w - 24, y0 + 10, f"{sum(c for _, c in days)} contributions", 13, "m", LIME, 'text-anchor="end"')
+        step = (w - 48) / 30
+        bars = ""
+        for i, (d, c) in enumerate(days):
+            bh = 5 if not c else 12 + (c / top) ** .6 * (H - 34)
+            col = "#1b2133" if not c else (LIME if c >= top * .5 else BLUE)
+            bars += f'<rect class="bar" x="{x0+i*step+step*.12:.1f}" y="{base-bh:.1f}" width="{step*.76:.1f}" height="{bh:.1f}" rx="{min(4, step*.2):.1f}" fill="{col}" style="animation-delay:{i*.035-.4:.2f}s"/>'
+        pi = max(range(30), key=lambda i: days[i][1])
+        px = x0 + (pi + .5) * step
+        b += f'<defs><clipPath id="bc"><rect x="1" y="{y0-15}" width="{w-2}" height="{h-y0}" rx="17"/></clipPath><linearGradient id="sg"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>{bars}<g clip-path="url(#bc)"><rect class="sweep" y="{y0-15}" width="120" height="{h-y0+14}" fill="url(#sg)"/></g>'
+        b += f'<g class="pk">{text(f"{px:.0f}", base - H + 15, str(top), 15, "w", LIME, "text-anchor=\"middle\"")}</g>'
+        b += text(x0, h - 20, day(days[0][0]), 12, "m", DIM) + text(w - 24, h - 20, day(days[-1][0]), 12, "m", DIM, 'text-anchor="end"')
+        svg(name, w, h, b, css, label="; ".join(" ".join(x) for x in f) + f'; {sum(c for _, c in days)} contributions in the last 30 days')
 
 
-# ---------------------------------------------------------------- merged fixes
+# ---------------------------------------------------------------- big cards: a scene beside the words
 def wrap(s, n):
     lines, cur = [], ""
     for word in s.split():
@@ -125,66 +163,134 @@ def wrap(s, n):
     return lines + [cur]
 
 
-def diff(x, y, w, f, i):
-    return (f'<g class="bad"><rect x="{x}" y="{y}" width="{w}" height="28" rx="7" fill="#2a1219"/>{text(x+11, y+19, "- " + f["before"], 13, "m", "#ff98a2")}</g>'
-            f'<g class="good"><rect x="{x}" y="{y+34}" width="{w}" height="28" rx="7" fill="#17240d"/>{text(x+11, y+53, "+ " + f["after"], 13, "m", LIME)}</g>')
+def big(name, tag, title, why, nums, link, scene, css, accent, label):
+    """scene is drawn on a 460 x 300 area."""
+    defs = f'<defs><radialGradient id="g" cx=".5" cy=".2" r=".9"><stop stop-color="{accent}" stop-opacity=".4"/><stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient><clipPath id="o"><rect width="460" height="300"/></clipPath><clipPath id="r"><rect x="1" y="1" width="%d" height="%d" rx="17"/></clipPath></defs>'
+    sc = f'<g clip-path="url(#o)"><rect width="460" height="300" fill="#080a11"/><rect width="460" height="300" fill="url(#g)"/>{scene}</g>'
+
+    def words(x, y, n, step):
+        o = text(x, y, tag, 12, "m", accent, 'letter-spacing=".6"') + text(x, y + 36, title, 28 if len(title) < 24 else 24, "b")
+        y += 64
+        for l in wrap(why, n): o += text(x, y, l, 16, "t", "#b4bcd0"); y += 23
+        y += 30
+        for i, (v, a) in enumerate(nums): o += text(x + i * step, y, v, 25, "w", INK if i else accent, 'letter-spacing="-1"') + text(x + i * step, y + 20, a, 13, "t", DIM)
+        return o + text(x, y + 51, link, 14, "b", INK), y + 51
+
+    ws, yy = words(30, 38, 43, 172)
+    svg(name, 860, 300, defs % (858, 298) + panel(860, 300, 18, PANEL) + f'<g clip-path="url(#r)"><g transform="translate(400 0)">{sc}</g></g><path d="M400 1V299" stroke="{LINE}" stroke-width="1.5"/>' + ws, css, label=label)
+    assert yy < 292, (name, yy)
+    ws, yy = words(24, 296, 44, 178)
+    h = yy + 24
+    svg(name + "-phone", 400, h, defs % (398, h - 2) + panel(400, h, 18, PANEL) + f'<g clip-path="url(#r)"><g transform="scale({400/460:.4f})">{sc}</g></g><path d="M1 261H399" stroke="{LINE}" stroke-width="1.5"/>' + ws, css, label=label)
 
 
-def fix(f, i):
-    repo, d = f["repo"].split("/")[1], -2 - 1.1 * i
-    css = f'''.good{{animation:good 9s {d:.1f}s infinite both}}@keyframes good{{0%,8%{{opacity:0;transform:translateX(-16px)}}16%,94%{{opacity:1;transform:none}}100%{{opacity:0}}}}
-.ring{{transform-box:fill-box;transform-origin:center;animation:ring 3s {d:.1f}s infinite}}@keyframes ring{{from{{transform:scale(1);opacity:.8}}60%,to{{transform:scale(2.3);opacity:0}}}}'''
-    label = f'Merged: {repo} #{f["pr"]}. {f["title"]}. {f["why"]}'
-    node = lambda y: f'<path d="M34 0V116" stroke="{BLUE}" stroke-width="2.5" stroke-opacity=".55"/><circle class="ring" cx="34" cy="{y}" r="8" fill="none" stroke="{LIME}" stroke-width="2"/><circle cx="34" cy="{y}" r="8" fill="{LIME}"/><path d="M30.5 {y}l2.6 2.8 4.8-5.4" fill="none" stroke="#0b0d05" stroke-width="2"/>'
-    svg(f"fix-{repo}-{f['pr']}", 860, 116, panel(860, 116, 14, PANEL) + node(58)
-        + text(64, 34, f'{repo}  #{f["pr"]}', 13, "m", "#8fa3ff") + text(64, 63, f["title"], 21, "b") + text(64, 88, f["why"], 15, "t", DIM)
-        + diff(622, 27, 214, f, i), css, "TBM", label)
-    lines = wrap(f["why"], 44)
-    h = 176 + 20 * len(lines)
-    body = "".join(text(24, 92 + 20 * n, l, 15, "t", DIM) for n, l in enumerate(lines))
-    svg(f"fix-{repo}-{f['pr']}-phone", 400, h, panel(400, h, 14, PANEL) + f'<circle class="ring" cx="32" cy="31" r="8" fill="none" stroke="{LIME}" stroke-width="2"/><circle cx="32" cy="31" r="8" fill="{LIME}"/>'
-        + text(50, 36, f'{repo}  #{f["pr"]}', 13, "m", "#8fa3ff") + text(24, 67, f["title"], 20, "b") + body + diff(24, 88 + 20 * len(lines), 352, f, i), css, "TBM", label)
+def kf(name, *stops):
+    return f"@keyframes {name}{{" + "".join(f"{k}{{{v}}}" for k, v in stops) + "}"
 
 
-# ---------------------------------------------------------------- projects
-def card(name, tag, title, lines, big, scene, css, accent, label, link):
-    w, h = 412, 352
-    body = (f'<defs><clipPath id="s"><rect x="1" y="1" width="{w-2}" height="196" rx="17"/></clipPath><radialGradient id="g" cx=".5" cy=".1" r=".9"><stop stop-color="{accent}" stop-opacity=".42"/><stop offset="1" stop-color="{accent}" stop-opacity="0"/></radialGradient></defs>'
-            + panel(w, h, 18, PANEL) + f'<g clip-path="url(#s)"><rect width="{w}" height="220" fill="#080a11"/><rect width="{w}" height="200" fill="url(#g)"/>{scene}</g><path d="M1 197H{w-1}" stroke="{LINE}" stroke-width="1.5"/>'
-            + text(22, 226, tag, 12, "m", accent, 'letter-spacing=".6"') + text(22, 260, title, 26, "b") + text(w - 22, 260, big, 24, "w", accent, 'text-anchor="end" letter-spacing="-1"')
-            + "".join(text(22, 288 + 20 * i, l, 15, "t", DIM) for i, l in enumerate(lines)) + text(22, 335, link, 13, "m", INK if link else DIM))
-    svg(name, w, h, body, css, label=label)
+def chat_scene():
+    # left/right = received/sent. Before the fix, other people's messages sat on "my" side, with no names.
+    rows = [("Alice", "Who books the hotel?", 176, 0, 0), ("Bob", "I can", 78, 1, 0), ("Carol", "Thanks", 84, 1, 0), ("You", "I'll drive", 92, 0, 1)]
+    o, css = "", ""
+    for i, (who, msg, w, a, b) in enumerate(rows):
+        y, x = 62 + i * 56, lambda side: 438 - w if side else 22
+        o += f'<g class="q{i}"><rect width="{w}" height="30" y="{y}" rx="11" class="bb{i}"/>{text(12, y+20, msg, 14, "t", INK)}<g class="nm">{text(3, y-6, who, 12, "b", LIME)}</g><g class="un">{text(3, y-6, "You" if a else "no name", 12, "m", "#ff98a2")}</g></g>'
+        css += f".q{i}{{animation:q{i} 8s infinite both}}" + kf(f"q{i}", ("0%,34%", f"transform:translateX({x(a)}px)"), ("42%,95%", f"transform:translateX({x(b)}px)"), ("100%", f"transform:translateX({x(a)}px)"))
+        css += f".bb{i}{{animation:bb{i} 8s infinite both}}" + kf(f"bb{i}", ("0%,34%", f"fill:{'#5a2231' if (a != b) else '#1b2236'}"), ("42%,95%", f"fill:{'#26408f' if b else '#1b2236'}"), ("100%", f"fill:{'#5a2231' if (a != b) else '#1b2236'}"))
+    css += ".nm{animation:nm 8s infinite both}.un{animation:un 8s infinite both}" + kf("nm", ("0%,36%", "opacity:0"), ("43%,95%", "opacity:1"), ("100%", "opacity:0")) + kf("un", ("0%,32%", "opacity:1"), ("37%,95%", "opacity:0"), ("100%", "opacity:1"))
+    o += f'<g class="un"><rect x="150" y="12" width="160" height="26" rx="13" fill="#5a2231"/>{text(230, 30, "before the fix", 13, "m", "#ffb3bb", "text-anchor=\"middle\"")}</g><g class="nm"><rect x="150" y="12" width="160" height="26" rx="13" fill="{LIME}"/>{text(230, 30, "after the fix", 13, "m", "#0b0d05", "text-anchor=\"middle\"")}</g>'
+    return o, css
 
 
-def projects():
-    # TamperProof: planted instructions fly in and break on the gate
-    msgs = [("send $900", 34), ("new payee", 84), ("leak data", 134)]
-    sc = "".join(f'<g class="p p{i}"><rect x="20" y="{y}" width="104" height="30" rx="8" fill="#2a1219" stroke="{RED}"/>{text(33, y+20, m, 13, "m", "#ff98a2")}</g>'
-                 f'<g class="x x{i}" stroke="{RED}" stroke-width="2.5" stroke-linecap="round"><path d="M226 {y+15}l-14-12M224 {y+15}h-18M226 {y+15}l-14 12"/></g>' for i, (m, y) in enumerate(msgs))
-    sc += f'<rect class="gate" x="236" y="20" width="10" height="158" rx="5" fill="{LIME}"/><rect x="284" y="62" width="104" height="74" rx="14" fill="#10172b" stroke="#6f88ff" stroke-width="1.5"/>{text(336, 94, "AI agent", 15, "b", INK, "text-anchor=\"middle\"")}{text(336, 117, "safe", 13, "m", LIME, "text-anchor=\"middle\"")}<path d="M246 99h38" stroke="#6f88ff" stroke-width="1.5" stroke-dasharray="4 4"/>'
-    css = "".join(f".p{i}{{animation:fly 4.5s {i*.9-2.2:.1f}s infinite both}}.x{i}{{opacity:0;animation:hit 4.5s {i*.9-2.2:.1f}s infinite both}}" for i in range(3)) + \
-        "@keyframes fly{0%{transform:translateX(-130px);opacity:1}30%,38%{transform:none}52%{transform:translateX(100px);opacity:1}55%,100%{transform:translateX(88px);opacity:0}}@keyframes hit{0%,51%{opacity:0}54%,60%{opacity:1}72%,100%{opacity:0}}.gate{animation:gl 1.5s infinite}@keyframes gl{50%{opacity:.6}}"
-    card("tamperproof", "AI AGENT SECURITY", "TamperProof", ["Attacks an AI agent in a sandbox, then", "blocks what got through: 12 of 40 down to 0."], "12 → 0", sc, css, "#a98bff", "TamperProof: attacks an AI agent in a sandbox, then blocks what got through. Successful attacks fell from 12 of 40 to 0 of 40.", "View code →")
-    # FaultLine: complaints climb, the alert fires, then the recall
-    pts = [(20, 168), (54, 165), (88, 167), (122, 158), (156, 160), (190, 146), (224, 132), (258, 112), (292, 88), (326, 62), (360, 46), (392, 30)]
+def fault_scene():
+    pts = [(24, 236), (66, 232), (108, 234), (150, 222), (192, 196), (234, 178), (276, 150), (318, 128), (360, 98), (402, 76), (440, 56)]
     path = "M" + "L".join(f"{x} {y}" for x, y in pts)
-    sc = "".join(f'<path d="M0 {y}H412" stroke="#fff" stroke-opacity=".06"/>' for y in (50, 90, 130, 170))
-    sc += f'<path d="{path}L392 200L20 200Z" fill="#ff8a3d" fill-opacity=".14" class="area"/><path class="ln" d="{path}" fill="none" stroke="#ff8a3d" stroke-width="3" stroke-linejoin="round" pathLength="100"/>'
-    sc += f'<g class="al"><path d="M224 36V190" stroke="{LIME}" stroke-width="1.5" stroke-dasharray="5 5"/><circle cx="224" cy="132" r="7" fill="{LIME}"/><rect x="118" y="30" width="96" height="30" rx="8" fill="{LIME}"/>{text(131, 50, "ALERT", 14, "b", "#0b0d05")}{text(190, 50, "→", 14, "b", "#0b0d05")}</g>'
-    sc += f'<g class="rc"><path d="M360 78V190" stroke="{RED}" stroke-width="1.5" stroke-dasharray="5 5"/><rect x="320" y="92" width="78" height="28" rx="8" fill="{RED}"/>{text(332, 111, "RECALL", 13, "b", "#fff")}</g>'
-    css = ".ln{stroke-dasharray:100;animation:dr 8s -4.4s infinite both}@keyframes dr{0%{stroke-dashoffset:100}45%,94%{stroke-dashoffset:0;opacity:1}100%{opacity:0;stroke-dashoffset:0}}.area{animation:ar 8s -4.4s infinite both}@keyframes ar{0%,30%{opacity:0}50%,94%{opacity:1}100%{opacity:0}}.al{animation:al 8s -4.4s infinite both}@keyframes al{0%,25%{opacity:0}28%,94%{opacity:1}100%{opacity:0}}.rc{animation:rc 8s -4.4s infinite both}@keyframes rc{0%,44%{opacity:0}48%,94%{opacity:1}100%{opacity:0}}"
-    card("faultline", "MACHINE LEARNING · LIVE DEMO", "FaultLine", ["Spots car defects from drivers' reports. Recall", "within a year: 12.6% of alerts, 5.8% at random."], "12.6%", sc, css, "#ff9a57", "FaultLine: spots car defects early from drivers' reports. 12.6% of its alerts were followed by a recall within a year, against 5.8% for random picks.", "View code →")
-    # Accident detection: a box locks on
-    car = lambda x, y, c: f'<g transform="translate({x} {y})"><rect width="76" height="26" rx="8" fill="{c}"/><path d="M14 0l10-15h28l10 15z" fill="{c}"/><circle cx="18" cy="27" r="7" fill="#05060a" stroke="#98a1b8" stroke-width="2"/><circle cx="58" cy="27" r="7" fill="#05060a" stroke="#98a1b8" stroke-width="2"/></g>'
-    sc = f'<path d="M0 150H412" stroke="#98a1b8" stroke-opacity=".5" stroke-width="1.5"/><path class="rd" d="M-60 176H470" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-dasharray="26 22"/><g class="ca">{car(122, 116, "#4059d6")}</g><g class="cb">{car(206, 116, "#e2556a")}</g>'
-    sc += f'<g class="bx" fill="none" stroke="{LIME}" stroke-width="3"><path d="M104 96V78h20M284 78h20v18M304 142v18h-20M124 160h-20v-18"/></g><g class="bx"><rect x="104" y="44" width="142" height="26" rx="6" fill="{LIME}"/>{text(115, 62, "collision found", 13, "m", "#0b0d05")}</g>'
-    css = ".ca{animation:ca 6s -3.2s infinite both}.cb{animation:cb 6s -3.2s infinite both}@keyframes ca{0%{transform:translateX(-220px)}38%,92%{transform:none;opacity:1}100%{opacity:0}}@keyframes cb{0%{transform:translateX(230px)}38%,92%{transform:none;opacity:1}100%{opacity:0}}.bx{transform-box:fill-box;transform-origin:center;animation:bx 6s -3.2s infinite both}@keyframes bx{0%,40%{opacity:0;transform:scale(1.3)}47%,92%{opacity:1;transform:none}100%{opacity:0}}"
-    card("accident", "DEEP LEARNING", "Accident detection", ["Finds crashes in real traffic footage and", "sends an alert. Django, OpenCV, MySQL."], "87%", sc, css, "#62d9ff", "Smart city accident detection: finds crashes in real traffic footage, 87% mAP.", "87% mAP on real footage")
-    # Door security: a face scan
-    sc = f'<g fill="none" stroke="#98a1b8" stroke-width="2"><path d="M206 40c-32 0-46 24-46 54 0 34 22 62 46 62s46-28 46-62c0-30-14-54-46-54z"/><path d="M178 92h14M220 92h14M206 96v18M192 130c9 7 19 7 28 0" stroke-linecap="round"/></g>'
-    sc += f'<g fill="none" stroke="{LIME}" stroke-width="3"><path d="M138 54V30h24M250 30h24v24M274 142v24h-24M162 166h-24v-24"/></g><rect class="sw" x="138" y="32" width="136" height="3" rx="1.5" fill="{LIME}"/><g class="nt"><rect x="284" y="82" width="112" height="44" rx="10" fill="#10172b" stroke="#3a4a7a"/>{text(296, 101, "Front door", 13, "b")}{text(296, 118, "Visitor seen", 12, "t", DIM)}</g>'
-    css = ".sw{animation:sw 3s ease-in-out infinite alternate}@keyframes sw{to{transform:translateY(130px)}}.nt{animation:nt 6s -3.2s infinite both}@keyframes nt{0%,40%{opacity:0;transform:translateX(14px)}48%,92%{opacity:1;transform:none}100%{opacity:0}}"
-    card("doorbell", "IOT · PUBLISHED PAPER", "Smart door access", ["An ESP32 camera that spots a face at the", "door and alerts your phone."], "<3 s", sc, css, LIME, "Smart home door access: an ESP32 camera spots a face at the door and alerts your phone in under 3 seconds. Published paper.", "View code →")
+    o = "".join(f'<path d="M0 {y}H460" stroke="#fff" stroke-opacity=".06"/>' for y in (60, 105, 150, 195, 240))
+    css = ""
+    for i in range(26):
+        x = 28 + (i * 61) % 410
+        o += f'<rect class="rn" x="{x}" y="-12" width="7" height="7" rx="2" fill="#ffb27d" style="animation-delay:-{i*.31:.2f}s"/>'
+    css += ".rn{animation:rn 2.6s linear infinite}" + kf("rn", ("0%", "transform:none;opacity:.9"), ("80%", "opacity:.5"), ("100%", "transform:translateY(250px);opacity:0"))
+    o += f'<path d="{path}L440 300L24 300Z" fill="#ff8a3d" fill-opacity=".18" class="ar"/><path class="ln" d="{path}" fill="none" stroke="#ff8a3d" stroke-width="4" stroke-linejoin="round" pathLength="100"/>'
+    o += f'<g class="al"><path d="M150 62V270" stroke="{LIME}" stroke-width="2" stroke-dasharray="6 5"/><circle class="rg" cx="150" cy="222" r="9" fill="none" stroke="{LIME}" stroke-width="2.5"/><circle cx="150" cy="222" r="8" fill="{LIME}"/><rect x="40" y="30" width="168" height="44" rx="10" fill="{LIME}"/>{text(54, 49, "FAULTLINE ALERT", 13, "b", "#0b0d05")}{text(54, 66, "28 Feb 2022", 12, "m", "#0b0d05")}</g>'
+    o += f'<g class="sp"><path d="M158 276H396" stroke="{INK}" stroke-width="1.5"/><rect x="222" y="263" width="108" height="26" rx="13" fill="{BG}" stroke="{INK}"/>{text(276, 281, "220 days", 13, "b", INK, "text-anchor=\"middle\"")}</g>'
+    o += f'<g class="rc"><path d="M402 90V270" stroke="{RED}" stroke-width="2" stroke-dasharray="6 5"/><rect x="330" y="160" width="118" height="44" rx="10" fill="{RED}"/>{text(344, 179, "RECALL", 13, "b", "#fff")}{text(344, 196, "6 Oct 2022", 12, "m", "#fff")}</g>'
+    css += ".ln{stroke-dasharray:100;animation:dr 9s -3s infinite both}.ar{animation:ar 9s -3s infinite both}.al{transform-box:fill-box;transform-origin:30% 20%;animation:al 9s -3s infinite both}.sp{animation:sp 9s -3s infinite both}.rc{transform-box:fill-box;transform-origin:center;animation:rc 9s -3s infinite both}.rg{transform-box:fill-box;transform-origin:center;animation:rg 1.5s infinite}" \
+        + kf("dr", ("0%", "stroke-dashoffset:100;opacity:1"), ("55%,95%", "stroke-dashoffset:0;opacity:1"), ("100%", "stroke-dashoffset:0;opacity:0")) + kf("ar", ("0%,35%", "opacity:0"), ("60%,95%", "opacity:1"), ("100%", "opacity:0")) \
+        + kf("al", ("0%,16%", "opacity:0;transform:scale(.5)"), ("20%", "opacity:1;transform:scale(1.12)"), ("23%,95%", "opacity:1;transform:none"), ("100%", "opacity:0")) + kf("sp", ("0%,48%", "opacity:0"), ("56%,95%", "opacity:1"), ("100%", "opacity:0")) \
+        + kf("rc", ("0%,50%", "opacity:0;transform:scale(.5)"), ("54%", "opacity:1;transform:scale(1.15)"), ("57%,95%", "opacity:1;transform:none"), ("100%", "opacity:0")) + kf("rg", ("0%", "transform:scale(1);opacity:1"), ("100%", "transform:scale(3);opacity:0"))
+    return o, css
+
+
+def tamper_scene():
+    # 40 attacks. 12 get through without the gate, none with it.
+    thru = {1, 4, 6, 11, 13, 17, 20, 24, 27, 30, 35, 38}
+    o, css = "", ""
+    for i, (m, y) in enumerate([("send $900", 40), ("new payee", 82), ("leak data", 124)]):
+        o += f'<g class="pk" style="animation-delay:{-i*.55:.2f}s"><rect x="14" y="{y}" width="100" height="30" rx="8" fill="#2a1219" stroke="{RED}"/>{text(26, y+20, m, 13, "m", "#ff98a2")}</g>'
+    o += f'<g class="gate"><rect x="242" y="26" width="13" height="142" rx="6" fill="{LIME}"/>{text(248, 18, "gate on", 12, "m", LIME, "text-anchor=\"middle\"")}</g>'
+    o += f'<rect class="ag" x="318" y="58" width="122" height="80" rx="15" fill="#10172b" stroke-width="2.5"/>{text(379, 95, "AI agent", 17, "b", INK, "text-anchor=\"middle\"")}<g class="of">{text(379, 119, "fooled", 14, "m", "#ff98a2", "text-anchor=\"middle\"")}</g><g class="on">{text(379, 119, "safe", 14, "m", LIME, "text-anchor=\"middle\"")}</g>'
+    for i in range(40):
+        x, y = 24 + (i % 20) * 21.2, 196 + (i // 20) * 22
+        o += f'<rect x="{x:.1f}" y="{y}" width="15" height="15" rx="4" fill="#2a3553"/>' + (f'<rect class="of" x="{x:.1f}" y="{y}" width="15" height="15" rx="4" fill="{RED}"/>' if i in thru else "")
+    o += f'<g class="of">{text(24, 272, "No gate: 12 of 40 attacks got through", 15, "b", "#ff98a2")}</g><g class="on">{text(24, 272, "Gate on: 0 of 40 got through", 15, "b", LIME)}</g>'
+    css += ".pk{animation:pk1 1.65s linear infinite,pv 10s infinite}.gate{transform-box:fill-box;transform-origin:bottom;animation:gt 10s infinite both}.of{animation:of 10s infinite both}.on{animation:on 10s infinite both}.ag{animation:ag 10s infinite both}" \
+        + kf("pk1", ("0%", "transform:translateX(-120px);opacity:1"), ("70%", "transform:translateX(124px);opacity:1"), ("80%,100%", "transform:translateX(112px);opacity:0")) \
+        + kf("gt", ("0%,42%", "transform:scaleY(0);opacity:0"), ("47%,96%", "transform:none;opacity:1"), ("100%", "transform:scaleY(0);opacity:0")) \
+        + kf("of", ("0%,42%", "opacity:1"), ("47%,96%", "opacity:0"), ("100%", "opacity:1")) + kf("on", ("0%,42%", "opacity:0"), ("47%,96%", "opacity:1"), ("100%", "opacity:0")) + kf("ag", ("0%,42%", f"stroke:{RED}"), ("47%,96%", f"stroke:{LIME}"), ("100%", f"stroke:{RED}"))
+    # red streaks that reach the agent only while the gate is off
+    o += f'<g class="of" stroke="{RED}" stroke-width="3" stroke-dasharray="10 9"><path class="st" d="M244 55L314 84M244 97H314M244 139L314 112"/></g>'
+    css += ".st{animation:st .5s linear infinite}" + kf("st", ("100%", "stroke-dashoffset:-19"))
+    return o, css
+
+
+def tests_scene():
+    o = ""
+    for i in range(211):
+        x, y = 26 + (i % 22) * 18.7, 52 + (i // 22) * 18.7
+        o += f'<rect class="sq" x="{x:.1f}" y="{y:.1f}" width="13.5" height="13.5" rx="3.5" fill="{LIME if i % 7 else "#8fe05a"}" style="animation-delay:{i*.016-1.5:.2f}s"/>'
+    o += text(26, 34, "flutter test", 14, "m", DIM) + text(434, 34, "211 passed", 14, "m", LIME, 'text-anchor="end"') + f'<rect x="26" y="258" width="408" height="6" rx="3" fill="#1b2236"/><rect class="pb" x="26" y="258" width="408" height="6" rx="3" fill="{LIME}"/>'
+    css = ".sq{transform-box:fill-box;transform-origin:center;animation:sq 7s infinite both}.pb{transform-box:fill-box;transform-origin:left;animation:pb 7s -1.5s infinite both}" + kf("sq", ("0%", "opacity:.12;transform:scale(.6)"), ("4%", "opacity:1;transform:scale(1.35)"), ("8%,90%", "opacity:1;transform:none"), ("100%", "opacity:.12;transform:scale(.6)")) + kf("pb", ("0%", "transform:scaleX(0)"), ("50%,94%", "transform:none"), ("100%", "transform:scaleX(0)"))
+    return o, css
+
+
+def big_cards():
+    o, c = chat_scene()
+    big("fix-main", "WHATSAPP-CHAT-EXPORTER  #323", "Who said what, fixed", "People use this tool to save their WhatsApp chats. In exported group chats, other people's messages showed up as yours. Now every message has its real sender.",
+        [("1.3K+", "stars on the project"), ("Merged", "by the maintainer")], "See the pull request →", o, c, LIME, "Merged: WhatsApp-Chat-Exporter #323. In exported group chats, other people's messages showed up as yours. Now every message has its real sender.")
+    o, c = fault_scene()
+    big("faultline", "MACHINE LEARNING · LIVE DEMO", "FaultLine", "Reads 1M+ rows of US car safety data and flags defects early. It flagged the 2022 Santa Cruz 220 days before its recall, one of its clearest hits.",
+        [("2.2x", "the hit rate of chance"), ("1M+", "rows of data")], "Open the live dashboard →", o, c, "#ff9a57", "FaultLine flags car defects early from drivers' reports. It flagged the 2022 Hyundai Santa Cruz 220 days before its recall. Its alerts are followed by a recall 2.2 times as often as random picks.")
+    o, c = tamper_scene()
+    big("tamperproof", "AI AGENT SECURITY", "TamperProof", "Hides malicious instructions where an AI agent will read them, checks what it really did, then writes rules that block the attack.",
+        [("12 → 0", "attacks through, of 40"), ("Auto", "rules, each tested")], "View the code →", o, c, "#a98bff", "TamperProof attacks an AI agent in a sandbox and blocks what gets through. Successful attacks fell from 12 of 40 to 0 of 40.")
+    o, c = tests_scene()
+    big("work", "NOW · HEARTFULNESS INDIA", "Software Engineering Intern", "Building a mentorship app for Android, iOS and the web in a team of four. I write features, database migrations and the tests that guard them.",
+        [("130K+", "lines in the app"), ("60+", "commits from me")], "Since November 2026", o, c, "#62d9ff", "Software engineering intern at Heartfulness India since November 2026. A 130K+ line Android, iOS and web app, 60+ commits, 211 tests passing.")
+
+
+# ---------------------------------------------------------------- small cards
+def small_fix(f, i):
+    repo = f["repo"].split("/")[1]
+    w, h, d = 272, 212, -1.5 - i * .8
+    css = ".bad{animation:bad 6s %.1fs infinite both}.good{animation:good 6s %.1fs infinite both}" % (d, d) + kf("bad", ("0%,38%", "opacity:1;transform:none"), ("46%,94%", "opacity:0;transform:translateY(-14px)"), ("100%", "opacity:1;transform:none")) + kf("good", ("0%,38%", "opacity:0;transform:translateY(14px)"), ("46%,94%", "opacity:1;transform:none"), ("100%", "opacity:0"))
+    b = panel(w, h, 16, PANEL) + text(18, 30, f"{repo}  #{f['pr']}", 12, "m", "#8fa3ff")
+    for n, l in enumerate(wrap(f["title"], 24)): b += text(18, 58 + 23 * n, l, 19, "b")
+    y = 58 + 23 * len(wrap(f["title"], 24))
+    for n, l in enumerate(wrap(f["why"], 35)[:3]): b += text(18, y + 2 + 19 * n, l, 14, "t", DIM)
+    b += f'<g class="bad"><rect x="14" y="160" width="{w-28}" height="36" rx="9" fill="#2a1219"/>{text(27, 183, "- " + f["before"], 14, "m", "#ff98a2")}</g><g class="good"><rect x="14" y="160" width="{w-28}" height="36" rx="9" fill="#1d3010"/>{text(27, 183, "+ " + f["after"], 14, "m", LIME)}</g>'
+    svg(f"fix-{repo}-{f['pr']}", w, h, b, css, "TBM", f'Merged: {repo} #{f["pr"]}. {f["title"]}. {f["why"]}')
+
+
+def small_cards():
+    for n, tag, title, line, accent, sc, css in (
+        ("accident", "DEEP LEARNING · 87% mAP", "Accident detection", "Finds crashes in real traffic video", "#62d9ff",
+         f'<g class="ca"><rect x="24" y="46" width="34" height="14" rx="5" fill="#4f6bff"/></g><g class="cb"><rect x="60" y="46" width="34" height="14" rx="5" fill="#e2556a"/></g><rect class="bx" x="16" y="34" width="86" height="38" rx="6" fill="none" stroke="{LIME}" stroke-width="3"/>',
+         ".ca{animation:ca 4s -2s infinite both}.cb{animation:cb 4s -2s infinite both}.bx{animation:bx 4s -2s infinite both}" + kf("ca", ("0%", "transform:translateX(-60px)"), ("45%,100%", "transform:none")) + kf("cb", ("0%", "transform:translateX(60px)"), ("45%,100%", "transform:none")) + kf("bx", ("0%,46%", "opacity:0"), ("50%,95%", "opacity:1"), ("100%", "opacity:0"))),
+        ("doorbell", "IOT · PUBLISHED PAPER", "Smart door access", "Spots a face, alerts your phone", LIME,
+         f'<g fill="none" stroke="#98a1b8" stroke-width="2.5"><ellipse cx="59" cy="53" rx="18" ry="23"/><path d="M52 48h3M63 48h3M53 62q6 5 12 0" stroke-linecap="round"/></g><path d="M30 36V24h12M76 24h12v12M88 70v12H76M42 82H30V70" fill="none" stroke="{LIME}" stroke-width="3"/><rect class="sw" x="30" y="25" width="58" height="3" fill="{LIME}"/>',
+         ".sw{animation:sw 1.6s ease-in-out infinite alternate}" + kf("sw", ("100%", "transform:translateY(54px)")))):
+        svg(n, 412, 106, f'<defs><clipPath id="c"><rect x="1" y="1" width="116" height="104" rx="15"/></clipPath></defs>' + panel(412, 106, 16, PANEL) + f'<g clip-path="url(#c)">{sc}</g>' + text(132, 32, tag, 12, "m", accent) + text(132, 60, title, 20, "b") + text(132, 84, line, 15, "t", DIM), css, "TBM", f"{title}. {line}.")
 
 
 # ---------------------------------------------------------------- footer
@@ -199,14 +305,28 @@ def footer():
         svg(f"btn-{n}", 272, 56, f'<rect x=".75" y=".75" width="270.5" height="54.5" rx="14" fill="{fill}" stroke="{LINE}" stroke-width="1.5"/>' + text(22, 35, t, 18, "b", ink) + text(250, 35, "↗", 18, "b", ink, 'text-anchor="end"'), "", "B", t)
 
 
+# ---------------------------------------------------------------- README
+def readme(fixes):
+    """Writes the small fix cards between the fixes markers."""
+    out = ['<p align="center">']
+    for f in fixes[1:]:
+        n = f["repo"].split("/")[1]
+        out.append(f'<a href="https://github.com/{f["repo"]}/pull/{f["pr"]}"><img src="assets/profile/fix-{n}-{f["pr"]}.svg" width="272" alt="Merged: {n} #{f["pr"]}. {E(f["title"])}. {E(f["why"])}"></a>')
+    out.append("</p>")
+    p = ROOT / "README.md"
+    p.write_text(re.sub(r"(<!-- fixes:start -->\n).*?(<!-- fixes:end -->)", lambda m: m[1] + "\n".join(out) + "\n" + m[2], p.read_text(), flags=re.S))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.svg"): old.unlink()
     fixes = json.loads((HERE / "fixes.json").read_text())
     hero("hero", 860, 480, 430, 18, 430, 40, 168, 78)
     hero("hero-phone", 400, 590, 30, 50, 340, 24, 376, 62, True)
-    facts(len(fixes))
-    for i, f in enumerate(fixes): fix(f, i)
-    projects()
+    pulse(json.loads((HERE / "data/stats.json").read_text()))
+    big_cards()
+    for i, f in enumerate(fixes[1:]): small_fix(f, i)
+    small_cards()
     footer()
+    readme(fixes)
     print(f"{len(list(OUT.glob('*.svg')))} pictures, {sum(p.stat().st_size for p in OUT.glob('*.svg'))//1024} KB")
