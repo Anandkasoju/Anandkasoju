@@ -8,6 +8,14 @@
     "after": "Bob: I can"
   },
   {
+    "repo": "jimprosser/obsidian-web-mcp",
+    "pr": 130,
+    "title": "Editing notes stops damaging them",
+    "why": "Changing one property in Obsidian notes broke times, codes and comments.",
+    "before": "time: 750",
+    "after": "time: 12:30"
+  },
+  {
     "repo": "hunyadi/md2conf",
     "pr": 313,
     "title": "Linked pictures stop vanishing",

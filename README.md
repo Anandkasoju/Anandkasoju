@@ -13,6 +13,7 @@
 
 <!-- fixes:start -->
 <p align="center">
+<a href="https://github.com/jimprosser/obsidian-web-mcp/pull/130"><img src="assets/profile/fix-obsidian-web-mcp-130.svg" width="272" alt="Merged: obsidian-web-mcp #130. Editing notes stops damaging them. Changing one property in Obsidian notes broke times, codes and comments."></a>
 <a href="https://github.com/hunyadi/md2conf/pull/313"><img src="assets/profile/fix-md2conf-313.svg" width="272" alt="Merged: md2conf #313. Linked pictures stop vanishing. Docs sent to Confluence lost images and cut link text, with no warning."></a>
 <a href="https://github.com/idlesign/vininfo/pull/40"><img src="assets/profile/fix-vininfo-40.svg" width="272" alt="Merged: vininfo #40. Nissans get their details back. The car ID decoder returned nothing for cars like the Altima and Sentra."></a>
 <a href="https://github.com/fla9ua/markdown_to_mrkdwn/pull/46"><img src="assets/profile/fix-markdown_to_mrkdwn-46.svg" width="272" alt="Merged: markdown_to_mrkdwn #46. Code reaches Slack as written. The converter rewrote text inside code when preparing Slack messages."></a>
@@ -25,7 +26,6 @@
 - [Quod Libet #5050](https://github.com/quodlibet/quodlibet/pull/5050): a music player. Opening it without your music drive plugged in wiped those songs from the play queue for good.
 - [ics_calendar #300](https://github.com/franc6/ics_calendar/pull/300): shows online calendars in Home Assistant. A holiday longer than a day could hide every appointment during it.
 - [Watson #565](https://github.com/jmaupetit/Watson/pull/565): tracks your time from the terminal. A full disk during a save could wipe the whole history, backup included.
-- [obsidian-web-mcp #130](https://github.com/jimprosser/obsidian-web-mcp/pull/130): lets AI apps edit your Obsidian notes. Changing one property could damage the others, such as turning the time 12:30 into 750.
 - [convoviz #93](https://github.com/mohamed-chs/convoviz/pull/93): saves ChatGPT and Claude chats as notes. Some math formulas showed up as raw code.
 - [courlan #170](https://github.com/adbar/courlan/pull/170): filters links for web crawlers. Asking for Finnish pages also returned Filipino ones.
 
