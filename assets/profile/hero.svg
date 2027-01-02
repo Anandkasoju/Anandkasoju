@@ -28,6 +28,6 @@
 <text x="40" y="280" class="m role r0" font-size="18" fill="#f2f4fb" >I build AI agents that stay in line</text><text x="40" y="280" class="m role r1" font-size="18" fill="#f2f4fb" >I fix bugs in code people rely on</text><text x="40" y="280" class="m role r2" font-size="18" fill="#f2f4fb" >I design the thing, then ship it</text>
 <rect x="40" y="308" width="287" height="32" rx="16" fill="#0f1422" stroke="#33405f"/><circle class="pulse" cx="57" cy="324" r="4.5" fill="#c8f751"/>
 <text x="71" y="329" class="m" font-size="13" fill="#f2f4fb" >SWE intern @ Heartfulness India</text>
-<rect x="40" y="350" width="238" height="34" rx="17" fill="#c8f751"/><text x="56" y="372" class="b" font-size="14" fill="#0b0d05" >166 contributions this past year</text>
+<rect x="40" y="350" width="238" height="34" rx="17" fill="#c8f751"/><text x="56" y="372" class="b" font-size="14" fill="#0b0d05" >169 contributions this past year</text>
 <rect y="442" width="860" height="38" fill="#c8f751"/><g class="tick"><text x="0" y="467" class="b" font-size="15" fill="#0b0d05" letter-spacing="1">PYTHON   ●   TYPESCRIPT   ●   REACT   ●   FASTAPI   ●   LANGGRAPH   ●   PYTORCH   ●   POSTGRESQL   ●   DOCKER   ●   FLUTTER   ●   UI/UX   ●   PYTHON   ●   TYPESCRIPT   ●   REACT   ●   FASTAPI   ●   LANGGRAPH   ●   PYTORCH   ●   POSTGRESQL   ●   DOCKER   ●   FLUTTER   ●   UI/UX   ●   </text></g></g>
 <rect x=".75" y=".75" width="858.5" height="478.5" rx="19" fill="none" stroke="#222838" stroke-width="1.5"/></svg>
